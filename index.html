@@ -252,7 +252,7 @@ main{padding:22px 0 150px}
 .course h2{font-family:"Atkinson Hyperlegible",system-ui;font-size:.82rem;text-transform:uppercase;letter-spacing:.08em;font-weight:700;margin:0}
 .course .ic{font-size:1.05rem}
 .course .cnt{margin-left:auto;font-size:.8rem;color:var(--muted)}
-.c-vooraf h2{color:#a8562a}.c-gourmet h2{color:var(--berry)}.c-nagerecht h2{color:#7a4f8f}.c-drinken h2{color:#2f6b8a}.c-gezellig h2{color:#9a6b12}.c-overig h2{color:var(--green)}
+.c-vooraf h2{color:#a8562a}.c-gourmet h2{color:var(--berry)}.c-nagerecht h2{color:#7a4f8f}.c-drinken h2{color:#2f6b8a}.c-gezellig h2{color:#7d560c}.c-overig h2{color:var(--green)}
 .group{background:var(--surface);border-radius:18px;overflow:hidden;box-shadow:0 1px 0 rgba(0,0,0,.03)}
 
 /* taakrij */
@@ -304,7 +304,24 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--gold);bo
 .nav button[aria-current=page] .i{filter:none;opacity:1;transform:translateY(-1px)}
 .nav button[aria-current=page] .lbl{color:var(--green)}
 .toast{background:#1f2a24;border-radius:16px}
-footer{color:#a9a395}
+footer{color:var(--muted)}
+
+/* ==== Sprint 1: bevindingen gebruikerstest ==== */
+:root{--muted:#5b6560}
+.nav button{color:#5b6560}
+.lead,.course .cnt,.hint,.subl,.small.muted,.muted{color:var(--muted)}
+.pillbtn{min-height:44px}
+/* melding bovenin, zodat hij de taak waar je mee bezig bent niet bedekt */
+.toast,body.navpad .toast{top:calc(10px + env(safe-area-inset-top));bottom:auto}
+/* grote letters: knop onder de taaknaam */
+html.big .rowmain{flex-wrap:wrap;padding-bottom:12px}
+html.big .rowmain .thead{flex-basis:calc(100% - 56px)}
+html.big .rowmain .pillbtn{margin-left:52px}
+html.big .tiles{grid-template-columns:1fr 1fr 1fr;gap:8px}
+html.big .tile2{padding:10px;grid-template-columns:1fr}
+html.big .tile2 .ti2{display:none}
+html.big .tile2 .n{text-align:left}
+html.big .tile2 .tl{grid-column:1;font-size:.72rem;line-height:1.2}
 @media (prefers-reduced-motion:reduce){.chev{transition:none}}
 </style>
 </head>
@@ -491,6 +508,14 @@ function h(tag, attrs = {}, ...kids){
 function initials(n){ return (n||"?").trim().split(/\s+/).filter(w => !/^(de|van|der|den|het|fam\.?|familie)$/i.test(w)).map(w => w[0]).slice(0,2).join("").toUpperCase() || n[0].toUpperCase(); }
 function colorFor(n){ let x=0; for (const c of n||"") x = (x*31 + c.charCodeAt(0)) >>> 0; return AV_COLORS[x % AV_COLORS.length]; }
 function avatar(n, size){ const [bg,fg] = colorFor(n); return h("span", { class:"av", title:n, style:`background:${bg};color:${fg}${size?`;width:${size}px;height:${size}px`:""}` }, initials(n)); }
+function parseEuro(str){
+  let v = String(str || "").replace(/[€\s]/g, "");
+  if (!v) return 0;
+  if (v.includes(",")) v = v.replace(/\./g, "").replace(",", ".");
+  else if (/^\d{1,3}(\.\d{3})+$/.test(v)) v = v.replace(/\./g, "");
+  const n = Math.round(parseFloat(v) * 100) / 100;
+  return Number.isFinite(n) && n >= 0 ? n : NaN;
+}
 function euro(n){ return new Intl.NumberFormat("nl-NL",{style:"currency",currency:"EUR"}).format(n||0); }
 function fmtDate(iso){ if(!iso) return ""; const d = new Date(iso+"T12:00:00"); return d.toLocaleDateString("nl-NL",{weekday:"short",day:"numeric",month:"short"}); }
 function todayISO(){ return new Date().toLocaleDateString("en-CA",{timeZone:"Europe/Amsterdam"}); }
@@ -541,21 +566,37 @@ function showToast(text, undo){
   const host = document.getElementById("toastHost"); host.replaceChildren();
   const btn = undo ? h("button", { onclick: async () => { host.replaceChildren(); try { await undo(); showToast("Teruggezet"); } catch { showToast("Terugzetten lukte niet."); } } }, "Oeps, ongedaan maken") : null;
   host.append(h("div", { class:"toast", role:"status" }, h("span", {}, text), btn));
-  undoTimer = setTimeout(() => host.replaceChildren(), undo ? 7000 : 3000);
+  undoTimer = setTimeout(() => host.replaceChildren(), undo ? 6000 : 3000);
 }
 
 /* ---------- actions ---------- */
 function needMe(then){ if (me) return then(); openPicker(then); }
-function claim(t){ needMe(() => { const o = owners(t); if (o.includes(me)) return; updTask(t, { owners:[...o, me], status: t.status === "open" ? "opgepakt" : t.status }, `Top, ${me}! “${t.title}” staat op jouw naam.`); }); }
-function leave(t){ const o = owners(t).filter(n => n !== me); updTask(t, { owners:o, status: o.length ? t.status : "open" }, `Je staat niet meer bij “${t.title}”.`); }
+/* Wijzigingen gaan via een transactie op de actuele taak in de database, zodat twee mensen tegelijk elkaars werk niet wissen. */
+function txTask(t, change, label, undo){
+  const before = clean(t);
+  return act(label, () => runTransaction(ref(rdb, `tasks/${t.id}`), cur => {
+    if (cur == null) return cur;
+    change(cur); cur.updatedBy = me || ""; cur.updatedAt = Date.now(); return cur;
+  }), undo || (() => setDoc(doc(db,"tasks",t.id), before)));
+}
+const arr = v => Array.isArray(v) ? v : (v ? Object.values(v) : []);
+function claim(t){ needMe(() => { if (owners(t).includes(me)) return;
+  txTask(t, cur => { const o = arr(cur.owners); if (!o.includes(me)) o.push(me); cur.owners = o; if (!cur.status || cur.status === "open") cur.status = "opgepakt"; },
+    `Top, ${me}! “${t.title}” staat op jouw naam.`, () => txTask(t, cur => { cur.owners = arr(cur.owners).filter(n => n !== me); if (!cur.owners.length) cur.status = "open"; }, "Teruggezet.")); }); }
+function leave(t){ txTask(t, cur => { cur.owners = arr(cur.owners).filter(n => n !== me); if (!cur.owners.length) cur.status = "open"; }, `Je staat niet meer bij “${t.title}”.`); }
 function setStatus(t, s){ needMe(() => {
-  let o = owners(t);
-  if (s !== "open" && !o.length) o = [me];
-  if (s === "open") o = [];
-  updTask(t, { status:s, owners:o }, s === "open" ? `“${t.title}” staat weer open.` : `“${t.title}”: ${STATUS_LABEL[s].toLowerCase()}.`);
+  const prev = t.status || "open", prevOwners = owners(t);
+  txTask(t, cur => {
+    let o = arr(cur.owners);
+    if (s === "open") o = []; else if (!o.length) o = [me];
+    cur.owners = o; cur.status = s;
+  }, s === "open" ? `“${t.title}” staat weer open.` : s === "geregeld" ? `“${t.title}” is geregeld! Iets voorgeschoten? Open de taak en vul het bedrag in.` : `“${t.title}”: ${STATUS_LABEL[s].toLowerCase()}.`,
+  () => txTask(t, cur => { cur.status = prev; cur.owners = prevOwners; }, "Teruggezet."));
 }); }
-function toggleItem(t, i){ const cl = (t.checklist||[]).map((c,j) => j===i ? { ...c, done:!c.done } : c); updTask(t, { checklist: cl }, cl[i].done ? `“${cl[i].text}” afgevinkt.` : `“${cl[i].text}” weer open.`); }
-function addItem(t, text){ text = text.trim().slice(0,120); if (!text) return; updTask(t, { checklist:[...(t.checklist||[]), { text, done:false }] }, `“${text}” toegevoegd.`); }
+function toggleItem(t, i){ const c = (t.checklist||[])[i]; if (!c) return; const v = !c.done;
+  act(v ? `“${c.text}” afgevinkt.` : `“${c.text}” weer open.`, () => updateDoc(doc(db,"tasks",t.id), { [`checklist/${i}/done`]: v, updatedBy: me || "", updatedAt: serverTimestamp() }),
+    () => updateDoc(doc(db,"tasks",t.id), { [`checklist/${i}/done`]: !v })); }
+function addItem(t, text){ text = text.trim().slice(0,120); if (!text) return; txTask(t, cur => { const cl = arr(cur.checklist); cl.push({ text, done:false }); cur.checklist = cl; }, `“${text}” toegevoegd.`); }
 function removeItem(t, i){ const cl = (t.checklist||[]).filter((_,j) => j!==i); updTask(t, { checklist: cl }, "Regel verwijderd."); }
 function removeTask(t){ const before = clean(t); act(`“${t.title}” verwijderd.`, () => deleteDoc(doc(db,"tasks",t.id)), () => setDoc(doc(db,"tasks",t.id), before)); state.expanded.delete(t.id); }
 
@@ -642,6 +683,15 @@ function taskCard(t){
   if (open) card.append(details(t, o, mine, status));
   return card;
 }
+function costBlock(t, label){
+  const cost = h("input",{type:"text",inputmode:"decimal",autocomplete:"off","aria-label":"Uitgegeven bedrag in euro",placeholder:"Bijvoorbeeld 12,50"});
+  if (t.cost) cost.value = String(t.cost.toFixed(2)).replace(".", ",");
+  const err = h("p",{class:"small",style:"color:var(--berry);margin:6px 0 0",hidden:true},"Dat bedrag snap ik niet. Typ bijvoorbeeld 12,50.");
+  cost.addEventListener("input", () => err.hidden = true);
+  const save = () => { const v = parseEuro(cost.value); if (Number.isNaN(v)) { err.hidden = false; cost.focus(); return; } cost.blur(); txTask(t, cur => { cur.cost = v; }, v ? `Bedrag opgeslagen: ${euro(v)}.` : "Bedrag gewist."); };
+  cost.addEventListener("keydown", e => { if (e.key === "Enter") save(); });
+  return h("div",{}, h("h3",{},label), h("div",{class:"row"}, h("span",{style:"font-weight:700"},"€"), cost, h("button",{class:"btn small",onclick:save},"Opslaan")), err);
+}
 function details(t, o, mine, status){
   const d = h("div",{class:"details"});
   const adv = advice(t); if (adv) d.append(h("p",{class:"advice"}, "💡 ", adv));
@@ -669,12 +719,11 @@ function details(t, o, mine, status){
   const note = h("textarea",{"aria-label":"Notitie",placeholder:"Bijvoorbeeld: glutenvrij voor oom Kees",maxlength:"500"}); note.value = t.note || "";
   d.append(h("div",{}, h("h3",{},"Notitie"), note, h("button",{class:"btn small",style:"margin-top:8px",onclick:() => { note.blur(); updTask(t,{ note: note.value.trim() },"Notitie opgeslagen."); }},"Notitie opslaan")));
 
+  if (mine && isDone(t)) d.append(costBlock(t, "Wat kostte het? (voor de kostenverdeling)"));
   const more = h("details",{class:"more", ontoggle: e => e.target.open ? state.more.add(t.id) : state.more.delete(t.id)}, h("summary",{},"Meer opties ⌄"));
   if (state.more.has(t.id)) more.open = true;
   const sub = h("div",{class:"sub2"});
-  const cost = h("input",{type:"number",inputmode:"decimal",min:"0",step:"0.01","aria-label":"Uitgegeven bedrag",placeholder:"0,00"}); if (t.cost) cost.value = t.cost;
-  sub.append(h("div",{}, h("h3",{},"Uitgegeven"), h("div",{class:"row"}, h("span",{style:"font-weight:700"},"€"), cost,
-    h("button",{class:"btn small",onclick:() => { cost.blur(); const v = Math.max(0, Math.round(parseFloat(String(cost.value).replace(",","."))*100)/100 || 0); updTask(t,{ cost:v }, `Bedrag opgeslagen: ${euro(v)}.`); }},"Opslaan"))));
+  if (!(mine && isDone(t))) sub.append(costBlock(t, "Uitgegeven"));
 
   const title = h("input",{type:"text","aria-label":"Naam van de taak",maxlength:"80"}); title.value = t.title;
   const dl = h("input",{type:"date","aria-label":"Uiterste datum"}); dl.value = t.deadline || "";
@@ -961,7 +1010,7 @@ document.addEventListener("keydown", e => { if (e.key === "Escape") closeModal()
 
 /* font size */
 const sizes = [19, 22, 25]; let fsi = Math.max(0, sizes.indexOf(+lsGet("kv_fs")));
-function applyFs(){ document.documentElement.style.setProperty("--fs", sizes[fsi] + "px"); document.getElementById("fontBtn").textContent = fsi === sizes.length-1 ? "A−" : "A+"; }
+function applyFs(){ document.documentElement.style.setProperty("--fs", sizes[fsi] + "px"); document.documentElement.classList.toggle("big", fsi > 0); document.getElementById("fontBtn").textContent = fsi === sizes.length-1 ? "A−" : "A+"; }
 document.getElementById("fontBtn").onclick = () => { fsi = (fsi+1) % sizes.length; lsSet("kv_fs", sizes[fsi]); applyFs(); };
 applyFs();
 
