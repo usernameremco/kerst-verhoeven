@@ -130,7 +130,8 @@ label.f{display:block;font-weight:700;font-size:.9rem;margin:0 0 4px}
 
 /* fab, toast, modal */
 .fab{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));background:var(--red);color:#fff;border:0;border-radius:999px;min-height:60px;padding:0 24px;font-weight:700;font-size:1.05rem;box-shadow:0 6px 18px rgba(80,10,20,.35);z-index:20}
-.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom));background:#1c2420;color:#fff;border-radius:14px;padding:10px 10px 10px 16px;display:flex;gap:12px;align-items:center;z-index:30;max-width:calc(100% - 32px);box-shadow:0 6px 18px rgba(0,0,0,.3)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom));background:#1c2420;color:#fff;border-radius:14px;padding:10px 10px 10px 16px;display:flex;gap:12px;align-items:center;z-index:30;width:calc(100% - 32px);max-width:520px;box-shadow:0 6px 18px rgba(0,0,0,.3)}
+.toast{flex-wrap:wrap}.toast span{flex:1 1 60%;min-width:0}.toast button{flex:1 0 auto}
 .toast button{background:var(--gold);color:#2a1f05;border:0;border-radius:10px;min-height:44px;padding:0 14px;font-weight:700;white-space:nowrap}
 .overlay{position:fixed;inset:0;background:rgba(10,25,18,.6);z-index:40;display:flex;align-items:flex-end;justify-content:center}
 .sheet{background:var(--paper);width:100%;max-width:560px;border-radius:22px 22px 0 0;padding:22px 18px calc(22px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto}
@@ -270,10 +271,28 @@ footer{padding-bottom:110px}
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import { getFirestore, collection, doc, onSnapshot, addDoc, setDoc, updateDoc, deleteDoc, runTransaction, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { getDatabase, ref, onValue, push, set, update, remove, runTransaction, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
 import { firebaseConfig } from "./config.js";
 
-const db = getFirestore(initializeApp(firebaseConfig));
+/* Kleine laag over de Realtime Database, zodat de rest van de code met "collecties" en "documenten" werkt. */
+const rdb = getDatabase(initializeApp(firebaseConfig));
+const db = { _root: true };
+const collection = (_db, name) => ({ _col: true, path: name });
+function doc(a, b, c){
+  if (a && a._col) return { path: b === undefined ? `${a.path}/${push(ref(rdb, a.path)).key}` : `${a.path}/${b}` };
+  return { path: c === undefined ? b : `${b}/${c}` };
+}
+function onSnapshot(target, cb, err){
+  return onValue(ref(rdb, target.path), snap => {
+    const v = snap.val();
+    if (target._col) cb({ docs: Object.entries(v || {}).map(([id, d]) => ({ id, data: () => d || {} })) });
+    else cb({ exists: () => v != null, data: () => v });
+  }, err);
+}
+async function addDoc(col, data){ const r = push(ref(rdb, col.path)); await set(r, data); return { path: `${col.path}/${r.key}` }; }
+const setDoc = (d, data) => set(ref(rdb, d.path), data);
+const updateDoc = (d, data) => update(ref(rdb, d.path), data);
+const deleteDoc = d => remove(ref(rdb, d.path));
 const tasksCol = collection(db, "tasks");
 const peopleCol = collection(db, "people");
 const settingsRef = doc(db, "settings", "main");
@@ -672,7 +691,7 @@ function renderPlaylist(){
       h("button",{class:"btn primary",style:"width:100%;margin-top:12px",onclick:add},"🎶 Zet erop"));
   }
   const box = document.getElementById("songList"); box.replaceChildren();
-  const songs = state.songs.slice().sort((x,y) => (x.createdAt?.seconds ?? 9e12) - (y.createdAt?.seconds ?? 9e12));
+  const songs = state.songs.slice().sort((x,y) => (x.createdAt ?? 9e15) - (y.createdAt ?? 9e15));
   const dj = state.tasks.find(t => t.course === "gezellig" && /dj/i.test(t.title || ""));
   box.append(h("h2",{}, `De lijst`, songs.length ? h("span",{class:"badge"}, `${songs.length} nummers`) : null),
     h("p",{class:"small muted",style:"margin:0 0 6px"}, dj && owners(dj).length ? `DJ: ${owners(dj).join(" en ")} 🎧` : "Er is nog geen DJ. Kijk bij “Meenemen” onder Gezelligheid."));
@@ -822,14 +841,11 @@ const loadTimer = setTimeout(() => { if (!state.loaded.t) document.getElementByI
 
 async function seedIfNeeded(){
   try {
-    await runTransaction(db, async tx => {
-      const metaRef = doc(db, "meta", "seed");
-      const m = await tx.get(metaRef);
-      if (m.exists()) return;
-      tx.set(metaRef, { at: serverTimestamp() });
-      tx.set(settingsRef, { adults:12, kids:4, wine:6, beer:5 });
-      SEED.forEach((s,i) => tx.set(doc(tasksCol), { title:s.title, course:s.course, deadline:s.deadline, calc:s.calc||"", note:s.note||"", checklist:s.checklist.map(text => ({ text, done:false })), owners:[], status:"open", cost:0, order:i, createdAt: serverTimestamp() }));
-    });
+    const res = await runTransaction(ref(rdb, "meta/seeded"), cur => cur ? undefined : Date.now());
+    if (!res.committed) return;
+    const all = { "settings/main": { adults:12, kids:4, wine:6, beer:5 } };
+    SEED.forEach((s,i) => { all[`tasks/${push(ref(rdb, "tasks")).key}`] = { title:s.title, course:s.course, deadline:s.deadline, calc:s.calc||"", note:s.note||"", checklist:s.checklist.map(text => ({ text, done:false })), status:"open", cost:0, order:i, createdAt: serverTimestamp() }; });
+    await update(ref(rdb), all);
   } catch(e){ console.error("seed", e); }
 }
 
