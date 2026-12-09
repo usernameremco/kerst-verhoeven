@@ -306,6 +306,29 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--gold);bo
 .toast{background:#1f2a24;border-radius:16px}
 footer{color:var(--muted)}
 
+/* ==== Bevestiging in plaats van foutmelding ==== */
+.toast,body.navpad .toast{background:#fff;color:var(--ink);border:1px solid var(--hair);box-shadow:0 10px 30px rgba(20,40,30,.14);padding:10px 10px 10px 12px;flex-wrap:nowrap;gap:10px}
+.toast .ico{flex:none;width:28px;height:28px;border-radius:50%;background:#e1f0e7;color:var(--green);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.9rem}
+.toast .msg{flex:1 1 auto;min-width:0;font-size:.95rem;line-height:1.35}
+.toast .undo{flex:none;background:transparent;color:var(--green);border:0;min-height:44px;padding:0 8px;font-weight:700;font-size:.9rem;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
+.toast.err{border-color:#f1c9c6;background:#fff8f7}
+.toast .ico.info{background:#e7eef6;color:#2f5f86;font-family:Georgia,serif;font-style:italic}
+.toast.err .ico{background:#fbe1de;color:var(--berry)}
+.how{margin:0 2px 14px;font-size:.92rem;color:var(--muted);line-height:1.45}
+.how b{color:var(--green)}
+.steps{grid-template-columns:1fr 1fr 1fr!important}
+.toast,body.navpad .toast{flex-wrap:wrap}
+.toast .msg{flex:1 1 calc(100% - 40px)}
+.toast .undo{margin-left:auto;min-height:40px}
+.chev2{color:#b9b2a2;font-weight:400;margin-left:6px;font-size:1.05em}
+.task.open{background:#fffdf7;box-shadow:inset 4px 0 0 var(--gold)}
+.task.open + .task{border-top-color:#e6dcc4}
+.dhead{display:flex;align-items:center;justify-content:space-between;padding:4px 12px 4px 18px;border-top:1px dashed #e6dcc4;background:#faf6ea;font-size:.8rem;letter-spacing:.06em;text-transform:uppercase;font-weight:700;color:#8a6a1f}
+.dclose{border:0;background:none;color:var(--green);font-weight:700;min-height:44px;padding:0 6px;text-transform:none;letter-spacing:0;font-size:.9rem}
+.task.open .details{border-top:0;animation:slide .22s ease}
+@keyframes slide{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.task.open .details,.task.done .tick{animation:none}}
+.toast .undo{min-height:44px}
 /* ==== Sprint 1: bevindingen gebruikerstest ==== */
 :root{--muted:#5b6560}
 .nav button{color:#5b6560}
@@ -347,7 +370,8 @@ html.big .tile2 .tl{grid-column:1;font-size:.72rem;line-height:1.2}
   <div class="loading" id="loading">De kerstlijst wordt geladen…</div>
   <div id="app" hidden>
    <div class="view" id="view-meenemen">
-        <div class="tiles" role="group" aria-label="Filter" id="filters">
+        <p class="how">Zo werkt het: tik op <b>Ik doe dit</b>, en later op <b>Klaar</b> als het geregeld is.</p>
+    <div class="tiles" role="group" aria-label="Filter" id="filters">
       <button class="tile2 t-open" data-f="open" aria-pressed="false"><span class="ti2">🙋</span><b class="n" data-n="open">0</b><span class="tl">Nog niemand</span></button>
       <button class="tile2 t-mine" data-f="mine" aria-pressed="false"><span class="ti2">⭐</span><b class="n" data-n="mine">0</b><span class="tl">Van mij</span></button>
       <button class="tile2 t-all" data-f="all" aria-pressed="true"><span class="ti2">🎄</span><b class="n" data-n="all">0</b><span class="tl">Alles</span></button>
@@ -490,11 +514,10 @@ const saveLocalAns = o => lsSet("kv_ans_" + slug(me), JSON.stringify(o));
 const db_ = { answers: collection(db, "answers"), songs: collection(db, "songs"), capsule: collection(db, "capsule") };
 const STATUSES = [
   { key: "open", label: "Nog open" },
-  { key: "opgepakt", label: "Opgepakt" },
-  { key: "geregeld", label: "Geregeld" },
-  { key: "meegenomen", label: "Meegenomen" }
+  { key: "opgepakt", label: "Bezig" },
+  { key: "geregeld", label: "Klaar" }
 ];
-const STATUS_LABEL = Object.fromEntries(STATUSES.map(s => [s.key, s.label]));
+const STATUS_LABEL = { ...Object.fromEntries(STATUSES.map(s => [s.key, s.label])), meegenomen: "Klaar" };
 const AV_COLORS = [["#f6dfe2","#7a1f2b"],["#dcefe4","#174d34"],["#f5ead0","#6b4a05"],["#e2e8f8","#23407a"],["#efe1f3","#5b2470"],["#fde3d3","#8a3a10"],["#dff0f1","#0e5258"]];
 
 const SEED = [
@@ -579,11 +602,13 @@ function updTask(t, fields, label){
   return act(label, () => updateDoc(doc(db,"tasks",t.id), { ...fields, updatedBy: me || "", updatedAt: serverTimestamp() }),
     () => setDoc(doc(db,"tasks",t.id), before));
 }
-function showToast(text, undo){
+function showToast(text, undo, kind){
   clearTimeout(undoTimer);
   const host = document.getElementById("toastHost"); host.replaceChildren();
-  const btn = undo ? h("button", { onclick: async () => { host.replaceChildren(); try { await undo(); showToast("Teruggezet"); } catch { showToast("Terugzetten lukte niet."); } } }, "Oeps, ongedaan maken") : null;
-  host.append(h("div", { class:"toast", role:"status" }, h("span", {}, text), btn));
+  const isErr = /lukte niet|klopt niet|Controleer je internet/.test(text);
+  const btn = undo ? h("button", { class:"undo", onclick: async () => { host.replaceChildren(); try { await undo(); showToast("Teruggezet."); } catch { showToast("Terugzetten lukte niet."); } } }, "Ongedaan maken") : null;
+  host.append(h("div", { class:`toast${isErr ? " err" : ""}`, role: isErr ? "alert" : "status" },
+    h("span",{class:`ico${kind === "info" ? " info" : ""}`,"aria-hidden":"true"}, isErr ? "!" : kind === "info" ? "i" : "✓"), h("span", {class:"msg"}, text), btn));
   undoTimer = setTimeout(() => host.replaceChildren(), undo ? 6000 : 3000);
 }
 
@@ -600,7 +625,7 @@ function txTask(t, change, label, undo){
 const arr = v => Array.isArray(v) ? v : (v ? Object.values(v) : []);
 function claim(t){ needMe(() => { if (owners(t).includes(me)) return;
   txTask(t, cur => { const o = arr(cur.owners); if (!o.includes(me)) o.push(me); cur.owners = o; if (!cur.status || cur.status === "open") cur.status = "opgepakt"; },
-    `Top, ${me}! “${t.title}” staat op jouw naam.`, () => txTask(t, cur => { cur.owners = arr(cur.owners).filter(n => n !== me); if (!cur.owners.length) cur.status = "open"; }, "Teruggezet.")); }); }
+    `“${t.title}” staat op jouw naam. Geregeld? Tik dan op Klaar.`, () => txTask(t, cur => { cur.owners = arr(cur.owners).filter(n => n !== me); if (!cur.owners.length) cur.status = "open"; }, "Teruggezet.")); }); }
 function leave(t){ txTask(t, cur => { cur.owners = arr(cur.owners).filter(n => n !== me); if (!cur.owners.length) cur.status = "open"; }, `Je staat niet meer bij “${t.title}”.`); }
 function setStatus(t, s){ needMe(() => {
   const prev = t.status || "open", prevOwners = owners(t);
@@ -608,7 +633,7 @@ function setStatus(t, s){ needMe(() => {
     let o = arr(cur.owners);
     if (s === "open") o = []; else if (!o.length) o = [me];
     cur.owners = o; cur.status = s;
-  }, s === "open" ? `“${t.title}” staat weer open.` : s === "geregeld" ? `“${t.title}” is geregeld! 🎉` : `“${t.title}”: ${STATUS_LABEL[s].toLowerCase()}.`,
+  }, s === "open" ? `“${t.title}” staat weer open.` : s === "geregeld" ? `“${t.title}” is klaar. Dank je wel! 🎉` : `“${t.title}”: ${STATUS_LABEL[s].toLowerCase()}.`,
   () => txTask(t, cur => { cur.status = prev; cur.owners = prevOwners; }, "Teruggezet."));
 }); }
 function toggleItem(t, i){ const c = (t.checklist||[])[i]; if (!c) return; const v = !c.done;
@@ -679,26 +704,25 @@ const TICK = { open:"", opgepakt:"", geregeld:"✓", meegenomen:"✓" };
 function taskCard(t){
   const o = owners(t), mine = me && o.includes(me), open = state.expanded.has(t.id);
   const late = t.deadline && !isDone(t) && t.deadline < todayISO();
-  const status = o.length ? (t.status === "open" ? "opgepakt" : t.status) : "open";
+  const status = !o.length ? "open" : (t.status === "geregeld" || t.status === "meegenomen") ? "geregeld" : "opgepakt";
   const toggle = () => { open ? state.expanded.delete(t.id) : state.expanded.add(t.id); render(); };
   const tickAct = !o.length ? () => claim(t)
     : mine && status === "opgepakt" ? () => setStatus(t, "geregeld")
-    : mine && status === "geregeld" && todayISO() >= "2026-12-24" ? () => setStatus(t, "meegenomen")
-    : toggle;
-  const tickLabel = !o.length ? `Ik doe ${t.title}` : mine && status === "opgepakt" ? `Markeer ${t.title} als geregeld` : `${t.title}: ${STATUS_LABEL[status]}`;
-  const sub = o.length ? `${o.join(" en ")} · ${STATUS_LABEL[status].toLowerCase()}` : "Nog niemand";
+    : mine ? () => showToast("Deze taak is al klaar. Terugzetten kan via de taak zelf.", null, "info")
+    : () => showToast(`${o.join(" en ")} ${o.length > 1 ? "zijn" : "is"} hier al mee bezig.`, null, "info");
+  const tickLabel = !o.length ? `Ik doe ${t.title}` : mine && status === "opgepakt" ? `Markeer ${t.title} als klaar` : `${t.title}: ${STATUS_LABEL[status]}`;
+  const sub = !o.length ? "Nog niemand" : (mine && status === "opgepakt") ? "Jij bent bezig · tik op Klaar als het geregeld is" : `${o.join(" en ")} · ${STATUS_LABEL[status].toLowerCase()}`;
   let action = null;
   if (!o.length) action = h("button",{class:"pillbtn",onclick:() => claim(t)},"Ik doe dit");
-  else if (mine && status === "opgepakt") action = h("button",{class:"pillbtn go",onclick:() => setStatus(t,"geregeld")},"Geregeld");
-  else if (mine && status === "geregeld" && todayISO() >= "2026-12-24") action = h("button",{class:"pillbtn gold",onclick:() => setStatus(t,"meegenomen")},"Mee");
+  else if (mine && status === "opgepakt") action = h("button",{class:"pillbtn go",onclick:() => setStatus(t,"geregeld")},"Klaar ✓");
   const card = h("article", { class:`task s-${status}${mine?" mine":""}${open?" open":""}${isDone(t)?" done":""}`, id:"task-"+t.id },
     h("div",{class:"rowmain"},
       h("button",{class:`tick k-${status}`,"aria-label":tickLabel,onclick:tickAct}, TICK[status]),
       h("button",{class:"thead","aria-expanded":String(open),onclick:toggle},
-        h("span",{class:"title"}, t.title),
+        h("span",{class:"title"}, t.title, h("span",{class:"chev2","aria-hidden":"true"}, open ? "⌃" : "›")),
         h("span",{class:`subl${o.length ? "" : " nobody"}`}, sub, late ? h("b",{class:"late"}," · te laat") : null)),
       action));
-  if (open) card.append(details(t, o, mine, status));
+  if (open) card.append(h("div",{class:"dhead"}, h("span",{}, "Over deze taak"), h("button",{class:"dclose",onclick:toggle},"Sluiten ✕")), details(t, o, mine, status));
   return card;
 }
 function details(t, o, mine, status){
