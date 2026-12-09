@@ -369,10 +369,6 @@ html.big .tile2 .tl{grid-column:1;font-size:.72rem;line-height:1.2}
       <summary>🎁 Wie neemt wat mee</summary>
       <div class="in"><ul class="list" id="whoList"></ul></div>
     </details>
-    <details class="fold" id="foldCost">
-      <summary>💶 Kosten verdelen</summary>
-      <div class="in"><div id="costBox"></div></div>
-    </details>
    </div>
 
    <div class="view" id="view-quiz" hidden>
@@ -460,12 +456,37 @@ const QUESTIONS = [
 ];
 const PROMPTS = ["Wie gaat er in 2027 verhuizen?","Wie begint er aan een nieuwe hobby?","Wie wint volgend jaar de familiequiz?","Wat staat er kerst 2027 op het menu?","Wie zegt als eerste: “Wat is het weer gezellig!”?","Welk familielid verrast ons allemaal?"];
 const REVEAL = "2027-12-25";
-/* Alleen de quizmaster kent de code; hier staat alleen een vingerafdruk (hash) van de code. */
-const QUIZ_HASH = "6816c8dd609fda6c935e5a7a6aa9de860bafc946764298a3ade692d70741b52d";
-async function quizCodeOk(code){
-  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("kerst-verhoeven:" + String(code).trim()));
-  return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("") === QUIZ_HASH;
+/* Quizantwoorden worden op het toestel van de invuller versleuteld met een publieke sleutel.
+   De bijbehorende geheime sleutel staat hier alleen versleuteld met de code van de quizmaster. */
+const QK = {"pub": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA3JLPRcZR+16jROSPyu2K6//s4aQZMLQgFlNIpkVZVkzhSNAp7QHw6qM55/GYn4AgpdrLtRrqY606GKmXezVHtfqNM/F9AW2AXb/2vvOnOwHDAHCd+n8AuN+OwjQX8CMVj4ONCcwM4iQuldTUv1erV1HJD6iEs/NeiNSS783TR9YFmPG4X1nRjZAeRzzQOwjiPvu7iHRh6bfgBadowBbFHtt1qasxZ23Vbo8oe4rGCTXvo5chPJkrL0JfcdYj1aOjIN+Glp+HLwZdKFqmS9LvqzRi3uGl/rMwVxw7+WWa/VClaSdNz2pTEZt0kMcLngK5yw+Fu+i7moyUO4bCzteGCwIDAQAB", "salt": "1fTHfqIp1HaHCdfsnbXzkw==", "iv": "s3xUW38XtGZrH80m", "priv": "OJOEkli6e4Od8B3oXiUDzB4K0FuPY8NKkPP3m8W5b63GCMq27LZiUk5cgRavcdVTKk1qairGZYFIKd3rqQ4tMZPAaWKE6vMOF40uAkwgAOJ991WjQg76Qo6XqF6yYo00CQ5L+6zChaMYHoQM9LVoGL2cAepx0zV0o8h82hMpGPqjwrOc9l+CFJ9/6VMRz8cgNrk7YZY6pbWf6XCNtnnghAWvAiJYHSi9P8MDLNbWap2J3wNBqVhDpW/IuOZx0mEUepQR+VsQexz//t9ovjijdlX906zLfOpjYuPa45NcqbwwzvVGlEG8c6JfGi5waTabsnxqg6MBsqF0lbzTebs5Jm/lQSuPPtJI32W/yyXuxBe7h1BwYbnvhfmvR7LRsFeJdhGzffJXeqO2p6TULtFL8+8Re47DBc5CpGCbn9Uj5FcFCPJccpqv/lUiHdbCliFoNEf3ShVolzc7JSDxmcXxsoYc8q2nZKO8tl/Xbav1Lieo0lvGVEPxCL5PRJ4yQzYI8w2eyDJe2zIarc+SMrzmEhdvifkl8+G03IyVHz1n9Kdgcd/h8VymzdVvDAXlw8+CJco6YqPHpTc08ktrEESARkjpRlytyV675E0UT+MhfSX2i06O+zzU/mxjkIane9YCO3pl1kscthi7NtCwJydsUfg5IdPxcEjlHF7c3z+8zs1oRdZi29QSpbgeHpFgFKyGJyuw4TS2RsAQV81i8KN9y71973rH2eNiOKuO3EIYBNdknTArKrSnJUlCiw/AE+2mefJvlq7ueXNm+VNcI2dFjnwoEyV1S+tafUax6O+4EoYw+3HbBK86ueKIeu7jshrn7niJxH1hZAeLIi9mQ7NAKc3w0hElL3+ermL+nQYZG4fiE9dvaLYFBl7ffCvSvxiwnb5O7kMHwJel7quw3lB9KiLOnyecuDXMq833rm4pZqdEkVnaQEJYEkSgtJ3bz5MJ1TAvm+5jt3H+MXMbqNMYktw4ilKpdhuatutCv8ZOA8wOFALRt9+2l/FTAl3rA/opCNXaSYhWBf+oozAy8h9+MLbNf3XFGSU9VziNCTJvx42VCnGz4vtdmlCwag85hh/FWX+0AP68oUD/0oVUN49TcSjG1siF7Rte7Kj1nUSTESPnjOMiCHKDe2z6cWzGMSqNBZNkzBbolMBnQuXKTJuJVVnWsw7t5aRrZCBAOnt8weFBAY2J5G8gCpdfnohpSBwiYseYIdSmy7Qnfn0W5v5va91HB1c2FBjeLveU+Du/fazEEwClE2hHzq/bvxFVAMgI02RCg8XBoFRiW8qbRf2LBKf5oaRl4u4ZMALfQ3e8JHzngSemgDezy6lu+pka5e3p5Gb9Mu9bOSPqzi7+ENtREVXzsmwNBwlRcAoxfMFFQus4fLHqchfjif+KSF50jfgk5LS9RtLxRrVU3v7Cpw6kNn9JhIEYIer6fruwTwGyskLO2e/9VzIWlnkHdK3G7ueeYAycBDfKVMuQvCWTaUczXkMVwuln9T9zFm989P4ublBcWjoSBTvPVatmbLxA4p+5rXGoXEISYLHlOttKEo0C04McaGJUJ4ViZWFbwj6XIaBcRO+/rB1EjfHxRoJgyutMfxBzB4iRcWwGf13BGKzoPRcAjcgVLOKjtURxDLvQ39Y=", "iter": 600000};
+const b64d = s => Uint8Array.from(atob(s), ch => ch.charCodeAt(0));
+const b64e = buf => btoa(String.fromCharCode(...new Uint8Array(buf)));
+let pubKeyP = null, quizKey = null;
+async function encryptAnswer(text){
+  const S = crypto.subtle;
+  pubKeyP = pubKeyP || S.importKey("spki", b64d(QK.pub), { name:"RSA-OAEP", hash:"SHA-256" }, false, ["encrypt"]);
+  const pub = await pubKeyP;
+  const aes = await S.generateKey({ name:"AES-GCM", length:256 }, true, ["encrypt"]);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const c = await S.encrypt({ name:"AES-GCM", iv }, aes, new TextEncoder().encode(text));
+  const k = await S.encrypt({ name:"RSA-OAEP" }, pub, await S.exportKey("raw", aes));
+  return { k: b64e(k), iv: b64e(iv), c: b64e(c) };
 }
+async function unlockQuiz(code){
+  const S = crypto.subtle;
+  const base = await S.importKey("raw", new TextEncoder().encode(String(code).trim()), "PBKDF2", false, ["deriveKey"]);
+  const aes = await S.deriveKey({ name:"PBKDF2", salt: b64d(QK.salt), iterations: QK.iter, hash:"SHA-256" }, base, { name:"AES-GCM", length:256 }, false, ["decrypt"]);
+  const pkcs8 = await S.decrypt({ name:"AES-GCM", iv: b64d(QK.iv) }, aes, b64d(QK.priv));
+  return S.importKey("pkcs8", pkcs8, { name:"RSA-OAEP", hash:"SHA-256" }, false, ["decrypt"]);
+}
+async function decryptAnswer(priv, e){
+  const S = crypto.subtle;
+  const raw = await S.decrypt({ name:"RSA-OAEP" }, priv, b64d(e.k));
+  const aes = await S.importKey("raw", raw, "AES-GCM", false, ["decrypt"]);
+  return new TextDecoder().decode(await S.decrypt({ name:"AES-GCM", iv: b64d(e.iv) }, aes, b64d(e.c)));
+}
+const localAns = () => { try { return JSON.parse(lsGet("kv_ans_" + slug(me)) || "{}"); } catch { return {}; } };
+const saveLocalAns = o => lsSet("kv_ans_" + slug(me), JSON.stringify(o));
 const db_ = { answers: collection(db, "answers"), songs: collection(db, "songs"), capsule: collection(db, "capsule") };
 const STATUSES = [
   { key: "open", label: "Nog open" },
@@ -514,15 +535,6 @@ function h(tag, attrs = {}, ...kids){
 function initials(n){ return (n||"?").trim().split(/\s+/).filter(w => !/^(de|van|der|den|het|fam\.?|familie)$/i.test(w)).map(w => w[0]).slice(0,2).join("").toUpperCase() || n[0].toUpperCase(); }
 function colorFor(n){ let x=0; for (const c of n||"") x = (x*31 + c.charCodeAt(0)) >>> 0; return AV_COLORS[x % AV_COLORS.length]; }
 function avatar(n, size){ const [bg,fg] = colorFor(n); return h("span", { class:"av", title:n, style:`background:${bg};color:${fg}${size?`;width:${size}px;height:${size}px`:""}` }, initials(n)); }
-function parseEuro(str){
-  let v = String(str || "").replace(/[€\s]/g, "");
-  if (!v) return 0;
-  if (v.includes(",")) v = v.replace(/\./g, "").replace(",", ".");
-  else if (/^\d{1,3}(\.\d{3})+$/.test(v)) v = v.replace(/\./g, "");
-  const n = Math.round(parseFloat(v) * 100) / 100;
-  return Number.isFinite(n) && n >= 0 ? n : NaN;
-}
-function euro(n){ return new Intl.NumberFormat("nl-NL",{style:"currency",currency:"EUR"}).format(n||0); }
 function fmtDate(iso){ if(!iso) return ""; const d = new Date(iso+"T12:00:00"); return d.toLocaleDateString("nl-NL",{weekday:"short",day:"numeric",month:"short"}); }
 function todayISO(){ return new Date().toLocaleDateString("en-CA",{timeZone:"Europe/Amsterdam"}); }
 function isDone(t){ return t.status === "geregeld" || t.status === "meegenomen"; }
@@ -596,7 +608,7 @@ function setStatus(t, s){ needMe(() => {
     let o = arr(cur.owners);
     if (s === "open") o = []; else if (!o.length) o = [me];
     cur.owners = o; cur.status = s;
-  }, s === "open" ? `“${t.title}” staat weer open.` : s === "geregeld" ? `“${t.title}” is geregeld! Iets voorgeschoten? Open de taak en vul het bedrag in.` : `“${t.title}”: ${STATUS_LABEL[s].toLowerCase()}.`,
+  }, s === "open" ? `“${t.title}” staat weer open.` : s === "geregeld" ? `“${t.title}” is geregeld! 🎉` : `“${t.title}”: ${STATUS_LABEL[s].toLowerCase()}.`,
   () => txTask(t, cur => { cur.status = prev; cur.owners = prevOwners; }, "Teruggezet."));
 }); }
 function toggleItem(t, i){ const c = (t.checklist||[])[i]; if (!c) return; const v = !c.done;
@@ -612,7 +624,7 @@ function render(){
   if (ae && document.getElementById("app").contains(ae) && /INPUT|TEXTAREA|SELECT/.test(ae.tagName)) { state.pending = true; return; }
   state.pending = false;
   renderHero(); renderMe();
-  if (state.view === "meenemen"){ renderFilters(); renderTasks(); renderCalc(); renderWho(); renderCost(); }
+  if (state.view === "meenemen"){ renderFilters(); renderTasks(); renderCalc(); renderWho(); }
   else if (state.view === "quiz") renderQuiz();
   else if (state.view === "playlist") renderPlaylist();
   else if (state.view === "capsule") renderCapsule();
@@ -689,15 +701,6 @@ function taskCard(t){
   if (open) card.append(details(t, o, mine, status));
   return card;
 }
-function costBlock(t, label){
-  const cost = h("input",{type:"text",inputmode:"decimal",autocomplete:"off","aria-label":"Uitgegeven bedrag in euro",placeholder:"Bijvoorbeeld 12,50"});
-  if (t.cost) cost.value = String(t.cost.toFixed(2)).replace(".", ",");
-  const err = h("p",{class:"small",style:"color:var(--berry);margin:6px 0 0",hidden:true},"Dat bedrag snap ik niet. Typ bijvoorbeeld 12,50.");
-  cost.addEventListener("input", () => err.hidden = true);
-  const save = () => { const v = parseEuro(cost.value); if (Number.isNaN(v)) { err.hidden = false; cost.focus(); return; } cost.blur(); txTask(t, cur => { cur.cost = v; }, v ? `Bedrag opgeslagen: ${euro(v)}.` : "Bedrag gewist."); };
-  cost.addEventListener("keydown", e => { if (e.key === "Enter") save(); });
-  return h("div",{}, h("h3",{},label), h("div",{class:"row"}, h("span",{style:"font-weight:700"},"€"), cost, h("button",{class:"btn small",onclick:save},"Opslaan")), err);
-}
 function details(t, o, mine, status){
   const d = h("div",{class:"details"});
   const adv = advice(t); if (adv) d.append(h("p",{class:"advice"}, "💡 ", adv));
@@ -725,11 +728,9 @@ function details(t, o, mine, status){
   const note = h("textarea",{"aria-label":"Notitie",placeholder:"Bijvoorbeeld: glutenvrij voor oom Kees",maxlength:"500"}); note.value = t.note || "";
   d.append(h("div",{}, h("h3",{},"Notitie"), note, h("button",{class:"btn small",style:"margin-top:8px",onclick:() => { note.blur(); updTask(t,{ note: note.value.trim() },"Notitie opgeslagen."); }},"Notitie opslaan")));
 
-  if (mine && isDone(t)) d.append(costBlock(t, "Wat kostte het? (voor de kostenverdeling)"));
   const more = h("details",{class:"more", ontoggle: e => e.target.open ? state.more.add(t.id) : state.more.delete(t.id)}, h("summary",{},"Meer opties ⌄"));
   if (state.more.has(t.id)) more.open = true;
   const sub = h("div",{class:"sub2"});
-  if (!(mine && isDone(t))) sub.append(costBlock(t, "Uitgegeven"));
 
   const title = h("input",{type:"text","aria-label":"Naam van de taak",maxlength:"80"}); title.value = t.title;
   const dl = h("input",{type:"date","aria-label":"Uiterste datum"}); dl.value = t.deadline || "";
@@ -778,24 +779,6 @@ function renderWho(){
       h("span",{class:"small",style:"white-space:nowrap"}, ts.length ? `${ts.filter(isDone).length}/${ts.length} ✓` : "")));
   }
 }
-function renderCost(){
-  const box = document.getElementById("costBox"); box.replaceChildren();
-  const paid = {};
-  for (const t of state.tasks){ const o = owners(t); if (!t.cost || !o.length) continue; for (const n of o) paid[n] = (paid[n]||0) + t.cost/o.length; }
-  const names = [...new Set([...state.people.map(p => p.name), ...Object.keys(paid)])];
-  const total = Object.values(paid).reduce((a,b) => a+b, 0);
-  if (!total){ box.append(h("p",{class:"muted",style:"margin:0"},"Nog geen bedragen ingevuld.")); return; }
-  const share = total / names.length;
-  box.append(h("div",{class:"grid2"}, h("div",{class:"res"}, h("p",{class:"l"},"Totaal"), h("p",{class:"v"}, euro(total))), h("div",{class:"res"}, h("p",{class:"l"},`Per naam (${names.length})`), h("p",{class:"v"}, euro(share)))));
-  const bal = names.map(n => ({ n, b: Math.round(((paid[n]||0) - share)*100)/100 }));
-  const cred = bal.filter(x => x.b > 0.004).sort((a,b) => b.b-a.b), debt = bal.filter(x => x.b < -0.004).sort((a,b) => a.b-b.b);
-  const moves = []; let i=0,j=0;
-  while (i < debt.length && j < cred.length){ const amt = Math.min(-debt[i].b, cred[j].b); moves.push([debt[i].n, cred[j].n, amt]); debt[i].b += amt; cred[j].b -= amt; if (debt[i].b > -0.004) i++; if (cred[j].b < 0.004) j++; }
-  const ul = h("ul",{class:"list",style:"margin-top:10px"});
-  names.sort((a,b) => a.localeCompare(b)).forEach(n => ul.append(h("li",{}, h("span",{class:"row",style:"gap:10px"}, avatar(n), n), h("span",{}, euro(paid[n]||0)))));
-  box.append(ul);
-  if (moves.length) box.append(h("h3",{style:"font-size:1rem;margin:14px 0 4px"},"Zo staat iedereen gelijk"), h("ul",{class:"list"}, moves.map(([a,b,amt]) => h("li",{}, h("span",{}, `${a} → ${b}`), h("b",{}, euro(amt))))));
-}
 
 /* ---------- extras: quiz, playlist, capsule ---------- */
 const draft = { q:{}, title:"", artist:"", cap:"" };
@@ -806,26 +789,34 @@ function renderQuiz(){
   const form = document.getElementById("quizForm"); form.replaceChildren();
   if (!me) { const c = h("div",{class:"qcard"}); needNameCard(c, "Vertel eerst wie je bent, dan kun je meedoen."); form.append(c); }
   else {
-    const mine = state.answers.find(a => a.name === me)?.a || {};
-    const filled = QUESTIONS.filter(q => (mine[q.id]||"").trim()).length;
-    if (state.qi == null) state.qi = filled >= QUESTIONS.length ? QUESTIONS.length : QUESTIONS.findIndex(q => !(mine[q.id]||"").trim());
+    const server = state.answers.find(a => a.name === me)?.a || {};
+    const local = localAns();
+    const has = id => !!server[id];
+    const filled = QUESTIONS.filter(q => has(q.id)).length;
+    if (state.qi == null) state.qi = filled >= QUESTIONS.length ? QUESTIONS.length : QUESTIONS.findIndex(q => !has(q.id));
     if (state.qi >= QUESTIONS.length){
       form.append(h("div",{class:"qcard",style:"text-align:center"},
         h("p",{class:"qt",style:"margin-bottom:6px"},"Dank je wel! 🤫"),
-        h("p",{class:"muted",style:"margin:0 0 18px"}, `Je hebt ${filled} van de ${QUESTIONS.length} vragen beantwoord. Je antwoorden blijven geheim tot kerst.`),
+        h("p",{class:"muted",style:"margin:0 0 18px"}, `Je hebt ${filled} van de ${QUESTIONS.length} vragen beantwoord. Je antwoorden zijn versleuteld: alleen de quizmaster kan ze op kerstavond openen.`),
         h("button",{class:"btn",onclick:() => { state.qi = 0; render(); }},"Antwoorden bekijken of aanpassen")));
     } else {
       const q = QUESTIONS[state.qi];
-      const ta = h("textarea",{id:"q-"+q.id,maxlength:"300",placeholder:"Typ hier je antwoord"});
-      ta.value = draft.q[q.id] ?? mine[q.id] ?? "";
+      const ta = h("textarea",{id:"q-"+q.id,maxlength:"300",placeholder: has(q.id) && !local[q.id] ? "Al beantwoord (versleuteld). Typ om te vervangen." : "Typ hier je antwoord"});
+      ta.value = draft.q[q.id] ?? local[q.id] ?? "";
       ta.addEventListener("input", () => draft.q[q.id] = ta.value);
       const go = async (step) => {
         document.activeElement?.blur?.();
-        const v = (draft.q[q.id] ?? mine[q.id] ?? "").trim().slice(0,300);
-        if (v !== (mine[q.id] || "")) {
-          try { await updateDoc(doc(db_.answers, slug(me)), { name: me, ["a/" + q.id]: v || null, updatedAt: serverTimestamp() }); }
-          catch { showToast("Opslaan lukte niet. Controleer je internet."); return; }
-        }
+        const v = (draft.q[q.id] ?? local[q.id] ?? "").trim().slice(0,300);
+        const loc = localAns();
+        try {
+          if (v && v !== (loc[q.id] || "")) {
+            await updateDoc(doc(db_.answers, slug(me)), { name: me, ["a/" + q.id]: await encryptAnswer(v), updatedAt: serverTimestamp() });
+            loc[q.id] = v; saveLocalAns(loc);
+          } else if (!v && loc[q.id]) {
+            await updateDoc(doc(db_.answers, slug(me)), { name: me, ["a/" + q.id]: null, updatedAt: serverTimestamp() });
+            delete loc[q.id]; saveLocalAns(loc);
+          }
+        } catch(e) { console.error(e); showToast("Opslaan lukte niet. Controleer je internet."); return; }
         delete draft.q[q.id];
         state.qi = Math.max(0, state.qi + step); render();
       };
@@ -837,7 +828,7 @@ function renderQuiz(){
           state.qi > 0 ? h("button",{class:"btn","aria-label":"Vorige vraag",onclick:() => go(-1)},"←") : null,
           h("button",{class:"btn primary wide",onclick:() => go(1)}, state.qi === QUESTIONS.length - 1 ? "Klaar" : "Volgende →")),
         h("p",{class:"small muted",style:"margin:12px 0 0;text-align:center"},"Geen antwoord? Tik gewoon op Volgende."),
-        h("div",{class:"dots","aria-hidden":"true"}, QUESTIONS.map((x,i) => h("span",{class: i === state.qi ? "c" : (mine[x.id] ? "f" : "")})))));
+        h("div",{class:"dots","aria-hidden":"true"}, QUESTIONS.map((x,i) => h("span",{class: i === state.qi ? "c" : (has(x.id) ? "f" : "")})))));
     }
   }
   const st = document.getElementById("quizStatus"); st.replaceChildren();
@@ -849,23 +840,35 @@ function renderQuiz(){
     h("p",{class:"small muted",style:"margin:10px 0 0"},"Alleen de quizmaster heeft de code."));
 }
 function shuffle(a){ for (let i = a.length-1; i > 0; i--){ const j = Math.random()*(i+1)|0; [a[i],a[j]] = [a[j],a[i]]; } return a; }
+async function buildDeck(){
+  const out = [];
+  for (const p of state.answers) for (const [id, e] of Object.entries(p.a || {})) {
+    const q = QUESTIONS.find(x => x.id === id)?.q; if (!q || !e || !e.k) continue;
+    try { out.push({ name: p.name, q, text: await decryptAnswer(quizKey, e) }); } catch(err) { console.error(err); }
+  }
+  return shuffle(out);
+}
+async function runQuiz(){
+  const deck = await buildDeck();
+  if (deck.length < 2) { closeModal(); return showToast("Er zijn nog te weinig antwoorden voor een quiz."); }
+  quizStep(deck, 0, false);
+}
 function startQuiz(){
-  const deck = shuffle(state.answers.flatMap(p => Object.entries(p.a||{}).map(([id,text]) => ({ name:p.name, q: QUESTIONS.find(q => q.id === id)?.q || "", text }))).filter(c => c.q));
-  if (deck.length < 2) return showToast("Er zijn nog te weinig antwoorden voor een quiz.");
-  let ok = false; try { ok = sessionStorage.getItem("kv_quiz") === "1"; } catch {}
-  if (ok) return quizStep(deck, 0, false);
+  if (quizKey) return runQuiz();
   const inp = h("input",{type:"text",inputmode:"numeric",autocomplete:"off",maxlength:"12","aria-label":"Code van de quizmaster",placeholder:"Code",style:"font-size:1.4rem;letter-spacing:.2em;text-align:center"});
   const err = h("p",{class:"small",style:"color:var(--berry);margin:8px 0 0;text-align:center",hidden:true},"Die code klopt niet.");
+  const btn = h("button",{class:"btn primary",style:"width:100%;margin-top:14px"},"Start de quiz");
   inp.addEventListener("input", () => err.hidden = true);
   const go = async () => {
     if (!inp.value.trim()) { err.textContent = "Vul eerst de code in."; err.hidden = false; inp.focus(); return; }
-    if (await quizCodeOk(inp.value)) { try { sessionStorage.setItem("kv_quiz","1"); } catch {} quizStep(deck, 0, false); }
-    else { err.textContent = "Die code klopt niet."; err.hidden = false; inp.select(); }
+    btn.textContent = "Even openen…"; btn.disabled = true;
+    try { quizKey = await unlockQuiz(inp.value); await runQuiz(); }
+    catch { err.textContent = "Die code klopt niet."; err.hidden = false; btn.textContent = "Start de quiz"; btn.disabled = false; inp.select(); }
   };
+  btn.onclick = go;
   inp.addEventListener("keydown", e => { if (e.key === "Enter") go(); });
-  return modal(h("h2",{},"Alleen voor de quizmaster 🎬"), h("p",{class:"muted",style:"margin:0 0 16px"},"Vul de code in om de quiz te starten. Zo kan niemand vooraf spieken."),
-    inp, err, h("button",{class:"btn primary",style:"width:100%;margin-top:14px",onclick:go},"Start de quiz"),
-    h("button",{class:"btn small",style:"margin-top:10px;border:0",onclick:closeModal},"Annuleren"));
+  modal(h("h2",{},"Alleen voor de quizmaster 🎬"), h("p",{class:"muted",style:"margin:0 0 16px"},"Vul de code in. Alleen daarmee gaan de versleutelde antwoorden open."),
+    inp, err, btn, h("button",{class:"btn small",style:"margin-top:10px;border:0",onclick:closeModal},"Annuleren"));
 }
 function quizStep(deck, i, shown){
   if (i >= deck.length) return modal(h("div",{class:"stage"}, h("p",{class:"aa"},"Dat was de quiz! 🎉"), h("p",{class:"qq"},"Wie had de meeste goed?")), h("button",{class:"btn primary wide",style:"width:100%;margin-top:14px",onclick:closeModal},"Sluiten"));
@@ -971,7 +974,7 @@ function modal(...content){
   setTimeout(() => ov.querySelector("button, input")?.focus(), 50);
 }
 function openPicker(then){
-  const choose = n => { me = n; lsSet("kv_me", n); closeModal(); render(); showToast(`Welkom, ${n}! 🎄`); then && then(); };
+  const choose = n => { me = n; lsSet("kv_me", n); state.qi = null; draft.q = {}; closeModal(); render(); showToast(`Welkom, ${n}! 🎄`); then && then(); };
   const inp = h("input",{type:"text",placeholder:"Bijvoorbeeld: Oma Verhoeven",maxlength:"40","aria-label":"Je naam"});
   const err = h("p",{class:"small",style:"color:var(--s-open);margin:6px 0 0",hidden:true},"Vul eerst je naam in.");
   inp.addEventListener("input", () => err.hidden = true);
