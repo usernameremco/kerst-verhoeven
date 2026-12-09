@@ -1,0 +1,10 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{coll}/{id} {
+      allow read: if coll in ['tasks', 'people', 'settings', 'meta', 'answers', 'songs', 'capsule'];
+      allow write: if coll in ['tasks', 'people', 'settings', 'meta', 'answers', 'songs', 'capsule']
+                   && request.time < timestamp.date(2027, 1, 8);
+    }
+  }
+}
