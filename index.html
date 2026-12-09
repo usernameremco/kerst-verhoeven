@@ -219,6 +219,92 @@ main{padding:28px 0 140px}
 .dots span.f{background:var(--gold)}
 .dots span.c{background:var(--green);transform:scale(1.25)}
 .card{padding:20px 18px;margin-bottom:16px;border-color:#ebe4d4}
+
+/* ==== Verfijnd: wit op crème, hiërarchie via kleur en ruimte (Things/Todoist), tegels (Herinneringen) ==== */
+:root{--bg:#f6f2ea;--surface:#fff;--ink:#1f2a24;--muted:#77807b;--hair:#eee8dc;--green:#17503d;--deep:#0f3528;--gold:#c79a3e;--berry:#b4363f}
+body{background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased}
+.hero{padding:14px 0 22px;border-bottom:0;background:var(--deep)}
+.hero::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:linear-gradient(90deg,var(--berry),var(--gold),var(--berry))}
+.who{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.18)}
+.abtn{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.18)}
+h1{font-size:2rem;letter-spacing:-.01em;margin:26px 0 14px}
+.hstats .count{font-family:"Atkinson Hyperlegible",system-ui;font-size:1rem;color:#d9e6df;margin:0 0 10px}
+.hstats .count b{color:#fff;font-size:1.15rem}
+.bar{height:8px;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden}
+.bar span{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold),#e8cf8b);border-radius:99px;transition:width .8s cubic-bezier(.2,.8,.2,1)}
+.hstats .sub{margin:8px 0 0;font-size:.85rem;color:#b9cec4}
+main{padding:22px 0 150px}
+
+/* tegels */
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 0 6px}
+.tile2{background:var(--surface);border:0;border-radius:18px;padding:12px 12px 12px;text-align:left;display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:8px;align-items:center;min-height:84px;box-shadow:0 1px 0 rgba(0,0,0,.03);transition:transform .15s}
+.tile2:active{transform:scale(.97)}
+.tile2 .ti2{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.05rem}
+.tile2 .n{font-size:1.6rem;line-height:1;text-align:right;font-weight:700}
+.tile2 .tl{grid-column:1/3;margin-top:8px;font-size:.82rem;color:var(--muted);font-weight:700}
+.t-open .ti2{background:#fbe5e3}.t-mine .ti2{background:#fbf0d5}.t-all .ti2{background:#e1efe7}
+.tile2[aria-pressed=true]{background:var(--green);color:#fff}
+.tile2[aria-pressed=true] .tl{color:#cfe3d8}
+.tile2[aria-pressed=true] .ti2{background:rgba(255,255,255,.16)}
+
+/* gangen */
+.course{margin:30px 4px 10px;gap:8px}
+.course h2{font-family:"Atkinson Hyperlegible",system-ui;font-size:.82rem;text-transform:uppercase;letter-spacing:.08em;font-weight:700;margin:0}
+.course .ic{font-size:1.05rem}
+.course .cnt{margin-left:auto;font-size:.8rem;color:var(--muted)}
+.c-vooraf h2{color:#a8562a}.c-gourmet h2{color:var(--berry)}.c-nagerecht h2{color:#7a4f8f}.c-drinken h2{color:#2f6b8a}.c-gezellig h2{color:#9a6b12}.c-overig h2{color:var(--green)}
+.group{background:var(--surface);border-radius:18px;overflow:hidden;box-shadow:0 1px 0 rgba(0,0,0,.03)}
+
+/* taakrij */
+.task,.task.mine,.task.unclaimed{background:transparent;border:0;border-radius:0;margin:0;overflow:visible}
+.task + .task{border-top:1px solid var(--hair)}
+.rowmain{display:flex;align-items:center;gap:4px;padding:6px 12px 6px 6px;min-height:68px}
+.tick{flex:none;width:48px;height:48px;border:0;background:none;display:flex;align-items:center;justify-content:center;position:relative;font-weight:700;color:#fff;font-size:.95rem}
+.tick::before{content:"";position:absolute;width:26px;height:26px;border-radius:50%;box-sizing:border-box;transition:all .25s}
+.tick.k-open::before{border:2px dashed #d7a7a3}
+.tick.k-opgepakt::before{border:2px solid var(--gold);background:conic-gradient(var(--gold) 0 50%,transparent 50% 100%)}
+.tick.k-geregeld::before{background:var(--green);border:2px solid var(--green)}
+.tick.k-meegenomen::before{background:var(--gold);border:2px solid var(--gold)}
+.tick{z-index:0}.tick::before{z-index:-1}
+.task.done .tick{animation:pop .35s ease}
+@keyframes pop{0%{transform:scale(.6)}60%{transform:scale(1.15)}100%{transform:scale(1)}}
+.thead{flex:1;min-width:0;padding:10px 4px;display:flex;flex-direction:column;gap:2px}
+.thead .title{font-weight:700;font-size:1rem;line-height:1.3}
+.task.done .thead .title{color:var(--muted)}
+.subl{font-size:.84rem;color:var(--muted)}
+.subl.nobody{color:var(--berry)}
+.subl .late{color:var(--berry)}
+.task.mine .subl{color:#8a6a1f}
+.pillbtn{flex:none;border:0;border-radius:99px;min-height:40px;padding:0 14px;font-weight:700;font-size:.85rem;background:#f1ece1;color:var(--green)}
+.pillbtn.go{background:var(--green);color:#fff}
+.pillbtn.gold{background:var(--gold);color:#2a1f05}
+.details{background:#faf8f3;border-top:1px solid var(--hair);padding:18px 16px 20px;gap:22px}
+.advice{background:#fff;border-radius:12px}
+.steps .step{border:1.5px solid var(--hair);border-radius:12px}
+.btn{border-radius:14px}
+.btn.small{border-width:1.5px}
+.addbtn{border:1.5px dashed #cfc5ad;color:var(--green);border-radius:18px;margin-top:18px}
+
+/* panelen */
+.fold,.card,.qcard{background:var(--surface);border:0;border-radius:18px;box-shadow:0 1px 0 rgba(0,0,0,.03)}
+.fold>summary{font-family:"Atkinson Hyperlegible",system-ui;font-size:1rem}
+.stepper{background:#f6f2ea}
+.res{background:#f6f2ea;color:var(--ink)}
+.res .l{color:var(--muted)}
+.lead{font-size:.95rem}
+.view>h2{font-size:1.7rem!important;letter-spacing:-.01em}
+input[type=text],input[type=number],input[type=date],select,textarea{border:1.5px solid #e3dccb;border-radius:14px;background:#fffdf9}
+input:focus,textarea:focus,select:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 4px rgba(199,154,62,.18)}
+
+/* menubalk: licht en rustig */
+.nav{background:rgba(255,255,255,.92);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--hair)}
+.nav button{color:var(--muted);min-height:64px}
+.nav button .i{filter:grayscale(1);opacity:.55;transition:all .2s}
+.nav button[aria-current=page]{background:none;color:var(--green)}
+.nav button[aria-current=page] .i{filter:none;opacity:1;transform:translateY(-1px)}
+.nav button[aria-current=page] .lbl{color:var(--green)}
+.toast{background:#1f2a24;border-radius:16px}
+footer{color:#a9a395}
 @media (prefers-reduced-motion:reduce){.chev{transition:none}}
 </style>
 </head>
@@ -232,15 +318,10 @@ main{padding:28px 0 140px}
       <button class="abtn" id="fontBtn" aria-label="Letters groter of kleiner">A+</button>
     </div>
     <h1>Kerst bij de <em>Verhoevens</em></h1>
-    <div class="stats">
-      <div class="ring" aria-hidden="true">
-        <svg width="118" height="118" viewBox="0 0 118 118"><circle cx="59" cy="59" r="50" fill="none" stroke="rgba(255,255,255,.15)" stroke-width="12"/><circle id="ringArc" cx="59" cy="59" r="50" fill="none" stroke="#c9a24c" stroke-width="12" stroke-linecap="round" stroke-dasharray="314.16" stroke-dashoffset="314.16" style="transition:stroke-dashoffset .8s"/></svg>
-        <div class="num"><span id="pct">0%</span><small>geregeld</small></div>
-      </div>
-      <div>
-        <p class="count" id="countdown">Nog … dagen</p>
-        <p class="sub" id="summary">Even laden…</p>
-      </div>
+    <div class="hstats">
+      <p class="count" id="countdown">Nog … dagen</p>
+      <div class="bar" aria-hidden="true"><span id="barFill"></span></div>
+      <p class="sub" id="summary">Even laden…</p>
     </div>
   </div>
 </header>
@@ -249,11 +330,10 @@ main{padding:28px 0 140px}
   <div class="loading" id="loading">De kerstlijst wordt geladen…</div>
   <div id="app" hidden>
    <div class="view" id="view-meenemen">
-    <p class="lead">Tik op een taak om te zien wat erbij hoort.</p>
-    <div class="chips" role="group" aria-label="Filter" id="filters">
-      <button class="chip" data-f="all" aria-pressed="true">Alles</button>
-      <button class="chip" data-f="mine" aria-pressed="false">Van mij</button>
-      <button class="chip" data-f="open" aria-pressed="false">Nog niemand</button>
+        <div class="tiles" role="group" aria-label="Filter" id="filters">
+      <button class="tile2 t-open" data-f="open" aria-pressed="false"><span class="ti2">🙋</span><b class="n" data-n="open">0</b><span class="tl">Nog niemand</span></button>
+      <button class="tile2 t-mine" data-f="mine" aria-pressed="false"><span class="ti2">⭐</span><b class="n" data-n="mine">0</b><span class="tl">Van mij</span></button>
+      <button class="tile2 t-all" data-f="all" aria-pressed="true"><span class="ti2">🎄</span><b class="n" data-n="all">0</b><span class="tl">Alles</span></button>
     </div>
 
     <div id="tasks"></div>
@@ -502,8 +582,7 @@ function renderMe(){
 function renderHero(){
   const total = state.tasks.length, done = state.tasks.filter(isDone).length;
   const pct = total ? Math.round(done/total*100) : 0;
-  document.getElementById("pct").textContent = pct + "%";
-  document.getElementById("ringArc").style.strokeDashoffset = 314.16 * (1 - pct/100);
+  document.getElementById("barFill").style.width = pct + "%";
   const open = state.tasks.filter(t => !owners(t).length).length;
   document.getElementById("summary").textContent = total ? `${done} van ${total} geregeld` : "";
   const today = new Date(todayISO()+"T00:00:00"), xmas = new Date("2026-12-25T00:00:00");
@@ -515,13 +594,11 @@ function renderHero(){
   else cd.append("Fijne feestdagen gehad! ✨");
 }
 function renderFilters(){
-  const open = state.tasks.filter(t => !owners(t).length).length;
-  const mine = me ? state.tasks.filter(t => owners(t).includes(me)).length : 0;
-  const lbl = { all: "Alles", mine: mine ? `Van mij · ${mine}` : "Van mij", open: open ? `Nog niemand · ${open}` : "Nog niemand" };
-  document.querySelectorAll("#filters .chip").forEach(b => b.textContent = lbl[b.dataset.f]);
+  const n = { open: state.tasks.filter(t => !owners(t).length).length, mine: me ? state.tasks.filter(t => owners(t).includes(me)).length : 0, all: state.tasks.length };
+  document.querySelectorAll("#filters [data-n]").forEach(el => el.textContent = n[el.dataset.n]);
 }
-function syncFilters(){ document.querySelectorAll("#filters .chip").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.f === state.filter))); }
-document.getElementById("filters").addEventListener("click", e => { const b = e.target.closest("[data-f]"); if (!b) return; if (b.dataset.f === "mine" && !me) return openPicker(() => { state.filter = "mine"; syncFilters(); render(); }); state.filter = b.dataset.f; syncFilters(); render(); });
+function syncFilters(){ document.querySelectorAll("#filters [data-f]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.f === state.filter))); }
+document.getElementById("filters").addEventListener("click", e => { const b = e.target.closest("[data-f]"); if (!b) return; if (b.dataset.f === state.filter && b.dataset.f !== "all") { state.filter = "all"; syncFilters(); render(); return; } if (b.dataset.f === "mine" && !me) return openPicker(() => { state.filter = "mine"; syncFilters(); render(); }); state.filter = b.dataset.f; syncFilters(); render(); });
 
 function sortTasks(a,b){ return (a.order ?? 999) - (b.order ?? 999) || (a.title||"").localeCompare(b.title||""); }
 function renderTasks(){
@@ -534,30 +611,34 @@ function renderTasks(){
   for (const c of courses){
     const ts = list.filter(t => (t.course || "overig") === c.key);
     if (!ts.length) continue;
-    host.append(h("div",{class:"course"}, h("span",{class:"ic","aria-hidden":"true"},c.icon), h("h2",{},c.label)));
-    ts.forEach(t => host.append(taskCard(t)));
+    const left = ts.filter(t => !isDone(t)).length;
+    host.append(h("div",{class:`course c-${c.key}`}, h("span",{class:"ic","aria-hidden":"true"},c.icon), h("h2",{},c.label), h("span",{class:"cnt"}, left ? `${left} te gaan` : "klaar ✓")));
+    host.append(h("div",{class:"group"}, ts.map(taskCard)));
   }
 }
+const TICK = { open:"", opgepakt:"", geregeld:"✓", meegenomen:"✓" };
 function taskCard(t){
   const o = owners(t), mine = me && o.includes(me), open = state.expanded.has(t.id);
-  const cl = t.checklist || [], cdone = cl.filter(c => c.done).length;
   const late = t.deadline && !isDone(t) && t.deadline < todayISO();
   const status = o.length ? (t.status === "open" ? "opgepakt" : t.status) : "open";
-  const head = h("button", { class:"thead", "aria-expanded": String(open), onclick: () => { open ? state.expanded.delete(t.id) : state.expanded.add(t.id); render(); } },
-    h("div",{class:"t"},
-      h("p",{class:"title"}, t.title),
-      h("div",{class:"meta"},
-        h("span",{class:`pill p-${status}`}, o.length ? STATUS_LABEL[status] : "Nog niemand"),
-        o.length ? h("span",{}, o.join(" en ")) : null,
-        late ? h("span",{style:"color:var(--s-open);font-weight:700"}, "Te laat") : null)),
-    h("span",{class:"chev","aria-hidden":"true"},"⌄"));
-  const card = h("article", { class:`task${mine?" mine":""}${!o.length?" unclaimed":""}${open?" open":""}`, id:"task-"+t.id }, head);
-  const acts = h("div",{class:"tactions"});
-  if (!o.length) acts.append(h("button",{class:"btn primary wide",onclick:() => claim(t)},"🙋 Ik doe dit"));
-  else if (mine && status === "opgepakt") acts.append(h("button",{class:"btn primary wide",onclick:() => setStatus(t,"geregeld")},"✓ Het is geregeld"));
-  else if (mine && status === "geregeld" && todayISO() >= "2026-12-24") acts.append(h("button",{class:"btn gold wide",onclick:() => setStatus(t,"meegenomen")},"🎁 Meegenomen op kerst"));
-  if (acts.childNodes.length) card.append(acts);
-
+  const toggle = () => { open ? state.expanded.delete(t.id) : state.expanded.add(t.id); render(); };
+  const tickAct = !o.length ? () => claim(t)
+    : mine && status === "opgepakt" ? () => setStatus(t, "geregeld")
+    : mine && status === "geregeld" && todayISO() >= "2026-12-24" ? () => setStatus(t, "meegenomen")
+    : toggle;
+  const tickLabel = !o.length ? `Ik doe ${t.title}` : mine && status === "opgepakt" ? `Markeer ${t.title} als geregeld` : `${t.title}: ${STATUS_LABEL[status]}`;
+  const sub = o.length ? `${o.join(" en ")} · ${STATUS_LABEL[status].toLowerCase()}` : "Nog niemand";
+  let action = null;
+  if (!o.length) action = h("button",{class:"pillbtn",onclick:() => claim(t)},"Ik doe dit");
+  else if (mine && status === "opgepakt") action = h("button",{class:"pillbtn go",onclick:() => setStatus(t,"geregeld")},"Geregeld");
+  else if (mine && status === "geregeld" && todayISO() >= "2026-12-24") action = h("button",{class:"pillbtn gold",onclick:() => setStatus(t,"meegenomen")},"Mee");
+  const card = h("article", { class:`task s-${status}${mine?" mine":""}${open?" open":""}${isDone(t)?" done":""}`, id:"task-"+t.id },
+    h("div",{class:"rowmain"},
+      h("button",{class:`tick k-${status}`,"aria-label":tickLabel,onclick:tickAct}, TICK[status]),
+      h("button",{class:"thead","aria-expanded":String(open),onclick:toggle},
+        h("span",{class:"title"}, t.title),
+        h("span",{class:`subl${o.length ? "" : " nobody"}`}, sub, late ? h("b",{class:"late"}," · te laat") : null)),
+      action));
   if (open) card.append(details(t, o, mine, status));
   return card;
 }
