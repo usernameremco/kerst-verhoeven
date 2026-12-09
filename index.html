@@ -460,6 +460,12 @@ const QUESTIONS = [
 ];
 const PROMPTS = ["Wie gaat er in 2027 verhuizen?","Wie begint er aan een nieuwe hobby?","Wie wint volgend jaar de familiequiz?","Wat staat er kerst 2027 op het menu?","Wie zegt als eerste: “Wat is het weer gezellig!”?","Welk familielid verrast ons allemaal?"];
 const REVEAL = "2027-12-25";
+/* Alleen de quizmaster kent de code; hier staat alleen een vingerafdruk (hash) van de code. */
+const QUIZ_HASH = "6816c8dd609fda6c935e5a7a6aa9de860bafc946764298a3ade692d70741b52d";
+async function quizCodeOk(code){
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("kerst-verhoeven:" + String(code).trim()));
+  return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("") === QUIZ_HASH;
+}
 const db_ = { answers: collection(db, "answers"), songs: collection(db, "songs"), capsule: collection(db, "capsule") };
 const STATUSES = [
   { key: "open", label: "Nog open" },
@@ -840,16 +846,26 @@ function renderQuiz(){
   st.append(h("h2",{}, players.length ? `${players.length} doen mee` : "Nog niemand doet mee"),
     h("div",{class:"row",style:"flex-wrap:wrap;gap:6px;margin:6px 0 18px"}, players.map(p => avatar(p.name,34))),
     h("button",{class:"btn gold wide",style:"width:100%",onclick:startQuiz},"🎬 Start de quiz"),
-    h("p",{class:"small muted",style:"margin:10px 0 0"},"Voor de quizmaster op eerste kerstdag."));
+    h("p",{class:"small muted",style:"margin:10px 0 0"},"Alleen de quizmaster heeft de code."));
 }
 function shuffle(a){ for (let i = a.length-1; i > 0; i--){ const j = Math.random()*(i+1)|0; [a[i],a[j]] = [a[j],a[i]]; } return a; }
 function startQuiz(){
   const deck = shuffle(state.answers.flatMap(p => Object.entries(p.a||{}).map(([id,text]) => ({ name:p.name, q: QUESTIONS.find(q => q.id === id)?.q || "", text }))).filter(c => c.q));
   if (deck.length < 2) return showToast("Er zijn nog te weinig antwoorden voor een quiz.");
-  const early = todayISO() < "2026-12-25";
-  if (early) return modal(h("h2",{},"Niet spieken! 🙈"), h("p",{},"De quiz is bedoeld voor eerste kerstdag. Als je hem nu start, zie je alle antwoorden al."),
-    h("div",{class:"row",style:"flex-wrap:wrap"}, h("button",{class:"btn primary wide",onclick:closeModal},"Ik wacht tot kerst"), h("button",{class:"btn wide",onclick:() => quizStep(deck,0,false)},"Toch starten")));
-  quizStep(deck, 0, false);
+  let ok = false; try { ok = sessionStorage.getItem("kv_quiz") === "1"; } catch {}
+  if (ok) return quizStep(deck, 0, false);
+  const inp = h("input",{type:"text",inputmode:"numeric",autocomplete:"off",maxlength:"12","aria-label":"Code van de quizmaster",placeholder:"Code",style:"font-size:1.4rem;letter-spacing:.2em;text-align:center"});
+  const err = h("p",{class:"small",style:"color:var(--berry);margin:8px 0 0;text-align:center",hidden:true},"Die code klopt niet.");
+  inp.addEventListener("input", () => err.hidden = true);
+  const go = async () => {
+    if (!inp.value.trim()) { err.textContent = "Vul eerst de code in."; err.hidden = false; inp.focus(); return; }
+    if (await quizCodeOk(inp.value)) { try { sessionStorage.setItem("kv_quiz","1"); } catch {} quizStep(deck, 0, false); }
+    else { err.textContent = "Die code klopt niet."; err.hidden = false; inp.select(); }
+  };
+  inp.addEventListener("keydown", e => { if (e.key === "Enter") go(); });
+  return modal(h("h2",{},"Alleen voor de quizmaster 🎬"), h("p",{class:"muted",style:"margin:0 0 16px"},"Vul de code in om de quiz te starten. Zo kan niemand vooraf spieken."),
+    inp, err, h("button",{class:"btn primary",style:"width:100%;margin-top:14px",onclick:go},"Start de quiz"),
+    h("button",{class:"btn small",style:"margin-top:10px;border:0",onclick:closeModal},"Annuleren"));
 }
 function quizStep(deck, i, shown){
   if (i >= deck.length) return modal(h("div",{class:"stage"}, h("p",{class:"aa"},"Dat was de quiz! 🎉"), h("p",{class:"qq"},"Wie had de meeste goed?")), h("button",{class:"btn primary wide",style:"width:100%;margin-top:14px",onclick:closeModal},"Sluiten"));
